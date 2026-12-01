@@ -20,7 +20,10 @@ with DAG(
 ) as dag:
     run_job_radar = BashOperator(
         task_id="run_job_radar",
-        bash_command="cd /app && uv run --frozen python -m job_market_intelligence",
+        bash_command=(
+            "cd /app && uv run --frozen python -m "
+            'job_market_intelligence --profile "${JOB_RADAR_PROFILE:-esra}"'
+        ),
         env={"JOB_RADAR_RUN_ID": "{{ run_id }}"},
         append_env=True,
         retries=2,

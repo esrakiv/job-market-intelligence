@@ -1,50 +1,60 @@
 [
   {
-    "id": "sample:001",
-    "source": "sample",
-    "sourceJobId": "sample-001",
-    "url": "https://example.invalid/jobs/sample-001",
-    "jobTitle": "Analytics Engineer",
-    "companyName": "Example Data Company",
+    "id": "demo:engineering-complete",
+    "source": "demo",
+    "jobTitle": "Senior Data Engineer",
+    "companyName": "Example Lakehouse Company",
     "jobGeo": "Copenhagen, Denmark",
-    "jobDescription": "[Synthetic description omitted]",
-    "pubDate": "2026-11-01",
-    "evaluation": {
-      "role": {
-        "role_family": "ANALYTICS_ENGINEERING",
-        "role_fit": "HIGH",
-        "reason": "Matched role family: ANALYTICS_ENGINEERING"
-      },
-      "seniority_fit": "HIGH",
-      "location_fit": "APPLY",
-      "language": {
-        "posting_lang": "ENGLISH",
-        "language_fit": "UNKNOWN",
-        "reason": "No explicit local-language requirement found"
-      },
-      "work_authorization": {
-        "work_authorization_fit": "UNKNOWN",
-        "authorization_signal": "UNKNOWN"
-      },
-      "technical": {
-        "technical_fit": "HIGH",
-        "technical_evidence_status": "PARSED",
-        "required_skills": [
-          "sql",
-          "dbt",
-          "snowflake"
-        ],
-        "matched_required_skills": [
-          "sql",
-          "dbt",
-          "snowflake"
-        ],
-        "missing_required_skills": []
-      }
-    },
+    "url": "https://example.invalid/jobs/engineering-complete",
     "decision": "APPLY",
     "decision_reasons": [
       "No blocking or unresolved fit signals found"
+    ],
+    "source_listings": [
+      {
+        "source": "demo",
+        "source_job_id": "demo:engineering-complete"
+      },
+      {
+        "source": "demo_partner",
+        "source_job_id": "demo_partner:engineering-duplicate"
+      }
+    ]
+  },
+  {
+    "id": "demo:engineering-incomplete",
+    "source": "demo",
+    "jobTitle": "Senior Data Engineer",
+    "companyName": "Example Analytics Studio",
+    "jobGeo": "Copenhagen, Denmark",
+    "url": "https://example.invalid/jobs/engineering-incomplete",
+    "decision": "REVIEW",
+    "decision_reasons": [
+      "The stored job description is too short to evaluate technical requirements reliably"
+    ],
+    "source_listings": [
+      {
+        "source": "demo",
+        "source_job_id": "demo:engineering-incomplete"
+      }
+    ]
+  },
+  {
+    "id": "demo:sales",
+    "source": "demo",
+    "jobTitle": "Retail Sales Associate",
+    "companyName": "Example Retail Company",
+    "jobGeo": "Copenhagen, Denmark",
+    "url": "https://example.invalid/jobs/sales",
+    "decision": "SKIP",
+    "decision_reasons": [
+      "No target role family matched"
+    ],
+    "source_listings": [
+      {
+        "source": "demo",
+        "source_job_id": "demo:sales"
+      }
     ]
   }
 ]

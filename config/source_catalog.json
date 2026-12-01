@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "jobicy": {
+      "query_mode": "server_query",
+      "coverage": {
+        "countries": [],
+        "remote_geo_by_country": {
+          "DK": "europe"
+        }
+      },
+      "queries": [
+        {"family": "DATA_ENGINEERING", "term": "data engineer"},
+        {"family": "ANALYTICS_ENGINEERING", "term": "analytics engineer"}
+      ],
+      "defaults": {
+        "industries": ["engineering", "data-science"],
+        "count": 200
+      },
+      "supports_arbitrary_titles": true,
+      "quote_queries": false
+    },
+    "arbeitnow": {
+      "query_mode": "download_then_filter",
+      "coverage": {
+        "countries": [],
+        "remote_geo_by_country": {
+          "DK": "europe"
+        }
+      },
+      "title_terms": [
+        {"family": "DATA_ENGINEERING", "term": "data engineer"},
+        {"family": "ANALYTICS_ENGINEERING", "term": "analytics engineer"},
+        {"family": "DATA_PLATFORM", "term": "data platform"},
+        {"family": "DATA_PLATFORM", "term": "data infrastructure"},
+        {"family": "DATA_ARCHITECTURE", "term": "data architect"},
+        {"family": "DATA_ENGINEERING", "term": "data warehouse engineer"},
+        {
+          "family": "BI_DATA_ENGINEERING",
+          "term": "business intelligence engineer"
+        },
+        {"family": "BI_DATA_ENGINEERING", "term": "bi engineer"},
+        {"family": "BI_DATA_ENGINEERING", "term": "etl developer"}
+      ],
+      "supports_arbitrary_titles": true,
+      "quote_queries": false
+    },
+    "jobindex": {
+      "query_mode": "server_query",
+      "coverage": {
+        "countries": ["DK"],
+        "remote_geo_by_country": {}
+      },
+      "queries": [
+        {"family": "DATA_ENGINEERING", "term": "data engineer"},
+        {"family": "DATA_ENGINEERING", "term": "senior data engineer"},
+        {"family": "ANALYTICS_ENGINEERING", "term": "analytics engineer"},
+        {"family": "DATA_ARCHITECTURE", "term": "data architect"},
+        {"family": "DATA_PLATFORM", "term": "data platform engineer"},
+        {"family": "DATA_ENGINEERING", "term": "data warehouse engineer"}
+      ],
+      "title_terms": [
+        {"family": "DATA_ENGINEERING", "term": "data engineer"},
+        {"family": "ANALYTICS_ENGINEERING", "term": "analytics engineer"},
+        {"family": "DATA_PLATFORM", "term": "data platform"},
+        {"family": "DATA_PLATFORM", "term": "data infrastructure"},
+        {"family": "DATA_ARCHITECTURE", "term": "data architect"},
+        {"family": "DATA_ENGINEERING", "term": "data warehouse engineer"},
+        {
+          "family": "BI_DATA_ENGINEERING",
+          "term": "business intelligence engineer"
+        },
+        {"family": "BI_DATA_ENGINEERING", "term": "bi engineer"},
+        {"family": "BI_DATA_ENGINEERING", "term": "etl developer"}
+      ],
+      "supports_arbitrary_titles": true,
+      "quote_queries": true
+    },
+    "kariyernet": {
+      "query_mode": "server_query",
+      "coverage": {
+        "countries": ["TR"],
+        "remote_geo_by_country": {}
+      },
+      "queries": [
+        {"family": "BUSINESS_ANALYSIS", "term": "iş analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün analisti"},
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "ürün yönetimi"
+        },
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama analisti"},
+        {"family": "ANALYTICS", "term": "veri analisti"}
+      ],
+      "remote_queries": [
+        {"family": "BUSINESS_ANALYSIS", "term": "iş analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün analisti"}
+      ],
+      "title_terms": [
+        {"family": "BUSINESS_ANALYSIS", "term": "business analyst"},
+        {"family": "BUSINESS_ANALYSIS", "term": "iş analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "iş süreçleri analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "süreç analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "functional analyst"},
+        {"family": "BUSINESS_ANALYSIS", "term": "sistem analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "product analyst"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün analisti"},
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "associate product manager"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "junior product manager"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "ürün yönetim uzman yardımcısı"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "ürün uzman yardımcısı"
+        },
+        {"family": "PRODUCT_MANAGEMENT", "term": "product specialist"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün uzmanı"},
+        {"family": "REPORTING_ANALYTICS", "term": "reporting analyst"},
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama analisti"},
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama uzmanı"},
+        {
+          "family": "REPORTING_ANALYTICS",
+          "term": "analiz ve raporlama uzmanı"
+        },
+        {"family": "ANALYTICS", "term": "data analyst"},
+        {"family": "ANALYTICS", "term": "veri analisti"},
+        {"family": "ANALYTICS", "term": "operations analyst"},
+        {"family": "ANALYTICS", "term": "operasyon analisti"},
+        {"family": "ANALYTICS", "term": "marketing analyst"},
+        {"family": "ANALYTICS", "term": "pazarlama analisti"},
+        {"family": "ANALYTICS", "term": "financial analyst"},
+        {"family": "ANALYTICS", "term": "finansal analist"}
+      ],
+      "defaults": {
+        "base_url": "https://www.kariyer.net/is-ilanlari",
+        "location_slug": "istanbul",
+        "max_pages": 1
+      },
+      "supports_arbitrary_titles": false,
+      "quote_queries": false
+    },
+    "careerjet": {
+      "query_mode": "server_query",
+      "coverage": {
+        "countries": ["TR"],
+        "remote_geo_by_country": {}
+      },
+      "queries": [
+        {"family": "BUSINESS_ANALYSIS", "term": "iş analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün yönetimi"},
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama analisti"},
+        {"family": "ANALYTICS", "term": "operasyon analisti"}
+      ],
+      "title_terms": [
+        {"family": "BUSINESS_ANALYSIS", "term": "business analyst"},
+        {"family": "BUSINESS_ANALYSIS", "term": "iş analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "iş süreçleri analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "süreç analisti"},
+        {"family": "BUSINESS_ANALYSIS", "term": "functional analyst"},
+        {"family": "BUSINESS_ANALYSIS", "term": "sistem analisti"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "product analyst"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün analisti"},
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "associate product manager"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "junior product manager"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "ürün yönetim uzman yardımcısı"
+        },
+        {
+          "family": "PRODUCT_MANAGEMENT",
+          "term": "ürün uzman yardımcısı"
+        },
+        {"family": "PRODUCT_MANAGEMENT", "term": "product specialist"},
+        {"family": "PRODUCT_MANAGEMENT", "term": "ürün uzmanı"},
+        {"family": "REPORTING_ANALYTICS", "term": "reporting analyst"},
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama analisti"},
+        {"family": "REPORTING_ANALYTICS", "term": "raporlama uzmanı"},
+        {
+          "family": "REPORTING_ANALYTICS",
+          "term": "analiz ve raporlama uzmanı"
+        },
+        {"family": "ANALYTICS", "term": "data analyst"},
+        {"family": "ANALYTICS", "term": "veri analisti"},
+        {"family": "ANALYTICS", "term": "operations analyst"},
+        {"family": "ANALYTICS", "term": "operasyon analisti"},
+        {"family": "ANALYTICS", "term": "marketing analyst"},
+        {"family": "ANALYTICS", "term": "pazarlama analisti"},
+        {"family": "ANALYTICS", "term": "financial analyst"},
+        {"family": "ANALYTICS", "term": "finansal analist"}
+      ],
+      "defaults": {
+        "locale_code": "tr_TR",
+        "location": "Türkiye",
+        "work_hours": "f",
+        "sort": "date",
+        "page": 1,
+        "page_size": 100,
+        "request_limit": 5
+      },
+      "supports_arbitrary_titles": false,
+      "quote_queries": false
+    }
+  }
+}

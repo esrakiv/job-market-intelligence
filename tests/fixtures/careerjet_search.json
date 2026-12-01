@@ -1,0 +1,23 @@
+{
+  "type": "JOBS",
+  "hits": 2,
+  "pages": 1,
+  "jobs": [
+    {
+      "title": "Junior Operations Analyst",
+      "company": "Synthetic Company",
+      "date": "Thu, 05 Nov 2026 09:00:00 GMT",
+      "description": "Entry-level reporting and operational analysis role.",
+      "locations": "İstanbul",
+      "url": "https://jobviewtrack.example/synthetic-junior-operations"
+    },
+    {
+      "title": "Senior Software Engineer",
+      "company": "Synthetic Technology",
+      "date": "Thu, 05 Nov 2026 08:00:00 GMT",
+      "description": "Senior software engineering role.",
+      "locations": "İstanbul",
+      "url": "https://jobviewtrack.example/synthetic-senior-engineer"
+    }
+  ]
+}

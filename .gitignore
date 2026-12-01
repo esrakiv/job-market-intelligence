@@ -2,6 +2,9 @@
 .venv/
 __pycache__/
 *.py[cod]
+.env
+.env.*
+!.env.example
 
 # Runtime outputs are local pipeline state, not source code.
 data/
@@ -9,4 +12,8 @@ media/
 
 # Unrelated local experiments must not become pipeline dependencies.
 manimations/
+
+# Candidate-specific CV extracts and local preference overrides are private.
+# Commit only non-sensitive baseline/example profiles.
+config/profiles/*.local.json
 

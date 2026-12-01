@@ -5,12 +5,46 @@ import time
 from datetime import datetime, timezone
 from html import unescape
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
 from langdetect import DetectorFactory, detect_langs
 from langdetect.lang_detect_exception import LangDetectException
+
+from job_market_intelligence.matching import (
+    classify_role,
+    extract_authorization_facts,
+    extract_employment_types,
+    extract_language_facts,
+    extract_location_facts,
+    extract_seniority_facts,
+    match_authorization_to_profile,
+    match_employment_to_profile,
+    match_language_to_profile,
+    match_location_to_profile,
+    match_role_to_profile,
+    match_seniority_to_profile,
+    load_contextual_skills,
+    load_skill_taxonomy,
+    validate_profile_skills,
+)
+from job_market_intelligence.job_state import digest, sync_jobs
+from job_market_intelligence.matching.skills import (
+    extract_requirement_skills,
+    extract_skills,
+    is_esco_skill,
+    skill_label,
+)
+from job_market_intelligence.profiles.runtime import output_root_for_profile, profile_fingerprint
+from job_market_intelligence.search import load_role_taxonomy
+from job_market_intelligence.matching.text import normalize_matching_text
+from job_market_intelligence.sources import (
+    FetchPolicy,
+    ingest_careerjet_jobs,
+    ingest_kariyernet_jobs,
+)
 
 
 DetectorFactory.seed = 0
@@ -24,16 +58,7 @@ ARBEITNOW_PAGE_DELAY_SECONDS = 1
 JOBINDEX_SEARCH_URL = "https://www.jobindex.dk/jobsoegning"
 JOBINDEX_DETAIL_URL = "https://www.jobindex.dk/jobannonce"
 
-JOBINDEX_QUERIES = [
-    '"data engineer"',
-    '"senior data engineer"',
-    '"analytics engineer"',
-    '"data architect"',
-    '"data platform engineer"',
-    '"data warehouse engineer"',
-]
 JOBINDEX_MAX_PAGES = 5
-JOBINDEX_JOB_AGE_DAYS = 30
 JOBINDEX_REQUEST_DELAY_SECONDS = 0.5
 JOBINDEX_HEADERS = {
     "User-Agent": (
@@ -43,146 +68,7 @@ JOBINDEX_HEADERS = {
     ),
     "Accept-Language": "en-US,en;q=0.9,da;q=0.8",
 }
-ARBEITNOW_TARGET_TITLE_KEYWORDS = {
-    "data engineer",
-    "analytics engineer",
-    "data platform",
-    "data infrastructure",
-    "data architect",
-    "data warehouse engineer",
-    "business intelligence engineer",
-    "bi engineer",
-    "etl developer",
-}
-REMOTE_LOCATION_PASS = {
-    "anywhere",
-    "work from anywhere",
-    "worldwide",
-    "global",
-    "denmark",
-    "europe",
-    "european union",
-    "eu",
-    "eea",
-}
-REMOTE_LOCATION_REVIEW = {
-    "remote",
-    "emea",
-}
-REMOTE_RESTRICTED_COUNTRIES = {
-    "austria",
-    "belgium",
-    "bulgaria",
-    "czechia",
-    "finland",
-    "france",
-    "germany",
-    "hungary",
-    "ireland",
-    "italy",
-    "netherlands",
-    "norway",
-    "poland",
-    "portugal",
-    "spain",
-    "sweden",
-    "switzerland",
-    "uk",
-    "united kingdom",
-    "ukraine",
-}
-
-SKILL_ALIASES = {
-    "sql": ["sql", "t-sql", "sql server"],
-    "python": ["python"],
-    "bash": ["bash", "shell scripting"],
-    "dbt": ["dbt"],
-    "snowflake": ["snowflake"],
-    "airflow": ["airflow"],
-    "airbyte": ["airbyte"],
-    "spark": ["spark", "pyspark"],
-    "databricks": ["databricks"],
-    "redshift": ["redshift", "amazon redshift"],
-    "azure": ["azure"],
-    "aws": ["aws", "amazon web services"],
-    "gcp": ["gcp", "google cloud"],
-    "bigquery": ["bigquery"],
-    "clickhouse": ["clickhouse"],
-    "kafka": ["kafka"],
-    "terraform": ["terraform"],
-    "kubernetes": ["kubernetes", "k8s"],
-    "javascript": ["javascript"],
-    # Do not use plain "gtm" here. In business job ads it often means
-    # go-to-market rather than Google Tag Manager.
-    "google_tag_manager": ["google tag manager"],
-    "conversion_tracking": [
-        "conversion setup",
-        "conversion tracking",
-        "pixels",
-        "pixel tracking",
-    ],
-    "google_ads": ["google ads"],
-    "meta_ads": ["meta ads", "facebook ads"],
-    "bing_ads": ["bing ads"],
-    "data_modeling": [
-        "data modeling",
-        "data modelling",
-        "dimensional modeling",
-        "dimensional modelling",
-    ],
-    "data_quality": ["data quality", "data validation"],
-    "edi": ["edi", "edifact", "ansi x12", "peppol", "as2", "oftp2"],
-    "microsoft_fabric": [
-        "microsoft fabric",
-        "fabric lakehouse",
-    ],
-    "power_bi": [
-        "power bi",
-        "powerbi",
-    ],
-    "azure_data_factory": [
-        "azure data factory",
-    ],
-    "cicd": [
-        "ci/cd",
-        "ci-cd",
-        "continuous integration",
-        "continuous delivery",
-    ],
-    "etl_elt": [
-        "etl",
-        "elt",
-        "etl/elt",
-        "elt/etl",
-    ],
-    "semantic_layer": [
-        "semantic layer",
-        "semantic layers",
-        "semantic model",
-        "semantic models",
-    ],
-}
-
 MIN_REQUIREMENT_DESCRIPTION_LENGTH = 500
-
-CANDIDATE_SKILLS = {
-    "sql",
-    "dbt",
-    "snowflake",
-    "airflow",
-    "python",
-    "data_modeling",
-    "data_quality",
-    "azure_data_factory",
-    "cicd",
-    "etl_elt",
-}
-CANDIDATE_GROWTH_SKILLS = {
-    "databricks",
-    "spark",
-    "terraform",
-    "kubernetes",
-}
 
 REQUIRED_HEADINGS = {
     "requirements",
@@ -193,6 +79,7 @@ REQUIRED_HEADINGS = {
     "must have",
     "what you bring",
     "important to have",
+    "the ideal candidate",
 
     # Arbeitnow / common job-posting variants
     "your profile",
@@ -206,6 +93,7 @@ REQUIRED_HEADINGS = {
     "who we're looking for",
     "who we are looking for",
     "we are looking for",
+    "you have hands-on experience with these, or something similar",
 
     # Common Danish headings on Jobindex and employer career pages.
     "kvalifikationer",
@@ -215,22 +103,45 @@ REQUIRED_HEADINGS = {
     "vi søger dig, der",
     "om dig",
     "fagligt",
+    "er det dig, vi leder efter",
+    "mere konkret ser vi gerne, at du",
+    # Common Turkish headings.
+    "aranan nitelikler",
+    "genel nitelikler",
+    "nitelikler",
+    "gereksinimler",
+    "aranan özellikler",
+    "aranan ozellikler",
+    "senden beklediklerimiz",
+    "bu rol için gerekenler",
+    "bu rol icin gerekenler",
 }
 PREFERRED_HEADINGS = {
     "nice to have",
     "nice-to-have",
+    "and it will be nice if you also",
     "preferred",
     "bonus",
     "additional skills",
     "you will be preferred if",
     "advantage",
     "plus",
+    "tercih sebebidir",
+    "tercihen",
+    "artı puan",
+    "arti puan",
+    "avantajdır",
+    "avantajdir",
 }
 SECONDARY_MARKERS = {
     "basic understanding",
     "familiarity",
     "exposure to",
     "working knowledge",
+    "temel düzeyde",
+    "temel duzeyde",
+    "aşinalık",
+    "asinalik",
 }
 STOP_HEADINGS = {
     "what you'll do",
@@ -238,6 +149,7 @@ STOP_HEADINGS = {
     "responsibilities",
     "your role",
     "what we offer",
+    "what's in it for you",
     "total rewards",
     "benefits",
     "location",
@@ -246,11 +158,23 @@ STOP_HEADINGS = {
     "working environment",
     "application",
     "application & security clearance",
+    "what matters most to us",
+
     "om rollen",
     "dine hovedopgaver",
     "vi tilbyder",
     "om os",
-
+    "iş tanımı",
+    "is tanimi",
+    "sorumluluklar",
+    "sunduğumuz imkanlar",
+    "sundugumuz imkanlar",
+    "yan haklar",
+    "hakkımızda",
+    "hakkimizda",
+    "dit nye team",
+    "our values",
+    "what we have to offer",
 }
 REQUIRED_HEADINGS.update({
     "what you'll need",                       # Insify
@@ -274,6 +198,14 @@ STOP_HEADINGS.update({
     "personal competences",
     "diversity & inclusion",
     "keep your personal data safe",
+    "iş tanımı",
+    "is tanimi",
+    "sorumluluklar",
+    "sunduğumuz imkanlar",
+    "sundugumuz imkanlar",
+    "yan haklar",
+    "hakkımızda",
+    "hakkimizda",
 })
 
 STOP_HEADING_PREFIXES = {
@@ -295,8 +227,19 @@ INLINE_SECTION_HEADINGS = (
     "hvem er du",
     "even better if you've worked with",
     "nice to have",
+    "and it will be nice if you also",
+    "aranan nitelikler",
+    "genel nitelikler",
+    "nitelikler",
+    "gereksinimler",
+    "aranan özellikler",
+    "aranan ozellikler",
+    "senden beklediklerimiz",
+    "tercih sebebidir",
+    "tercihen",
     "personal competences",
     "what we offer",
+    "what's in it for you",
     "what do we offer",
     "diversity & inclusion",
     "keep your personal data safe",
@@ -309,6 +252,13 @@ PREFERRED_LINE_MARKERS = (
     "is a plus",
     "an advantage",
     "preferred but not required",
+    "tercih sebebidir",
+    "tercih nedenidir",
+    "avantajdır",
+    "avantajdir",
+    "artı puan",
+    "arti puan",
+    "is a strong plus",
 )
 
 
@@ -408,16 +358,28 @@ def fetch_all_job_pages(params):
     return combined_response
 
 
-def save_raw_jobs(data, title, industry):
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_directory = Path("data/raw")
-    output_directory.mkdir(parents=True, exist_ok=True)
-    file_path = output_directory / f"raw_jobs_{title}_{industry}_{timestamp}.json"
+def write_json_artifact(directory, prefix, data):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S-%f")
+    with NamedTemporaryFile(
+        dir=directory, prefix=f"{prefix}_{timestamp}_", suffix=".tmp",
+        mode="w", encoding="utf-8", delete=False,
+    ) as file:
+        temporary_path = Path(file.name)
+        try:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+            file.close()
+            destination = temporary_path.with_suffix(".json")
+            temporary_path.replace(destination)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+    return str(destination)
 
-    with file_path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4, ensure_ascii=False)
 
-    return str(file_path)
+def save_raw_jobs(data, title, industry, output_root=Path("data")):
+    label = re.sub(r"[^\w.-]+", "_", f"{title}_{industry}")[:100]
+    return write_json_artifact(Path(output_root) / "raw", f"raw_jobs_{label}", data)
 
 
 def normalize_jobicy_job(job):
@@ -434,41 +396,72 @@ def normalize_jobicy_job(job):
     }
 
 
-def ingest_jobicy_jobs():
-    titles = ["data engineer", "analytics engineer"]
-    industries = ["engineering", "data-science"]
+def _source_plan_metadata(source_plan):
+    return {
+        "source": source_plan.source,
+        "requests": [
+            {
+                "label": request.label,
+                "query": request.query,
+                "params": request.params_dict(),
+            }
+            for request in source_plan.requests
+        ],
+        "titlePostFilterTerms": list(source_plan.title_post_filter_terms),
+        "titleExcludeTerms": list(source_plan.title_exclude_terms),
+        "employmentTypes": list(source_plan.employment_types),
+        "maxAgeDays": source_plan.max_age_days,
+    }
+
+
+def _title_matches_source_plan(title, source_plan):
+    normalized_title = normalize_matching_text(title or "")
+    if any(
+        normalize_matching_text(excluded) in normalized_title
+        for excluded in source_plan.title_exclude_terms
+    ):
+        return False
+    return any(
+        normalize_matching_text(term) in normalized_title
+        for term in source_plan.title_post_filter_terms
+    )
+
+
+def ingest_jobicy_jobs(source_plan, output_root=Path("data")):
     raw_files = []
     total_fetched = 0
 
-    for title in titles:
-        for industry in industries:
-            params = {
-                "count": 200,
-                "geo": "europe",
-                "tag": title,
+    for request in source_plan.requests:
+        params = request.params_dict()
+        title = params["tag"]
+        industry = params["industry"]
+        data = fetch_all_job_pages(params)
+        normalized_jobs = [
+            normalized_job
+            for job in data.get("jobs", [])
+            if (normalized_job := normalize_jobicy_job(job)) is not None
+        ]
+        data = {
+            **data,
+            "source": "jobicy",
+            "searchPlan": _source_plan_metadata(source_plan),
+            "jobs": normalized_jobs,
+            "jobCount": len(normalized_jobs),
+        }
+        raw_file_path = save_raw_jobs(
+            data,
+            title,
+            industry,
+            output_root,
+        )
+        total_fetched += len(normalized_jobs)
+        raw_files.append(
+            {
+                "title": title,
                 "industry": industry,
+                "path": raw_file_path,
             }
-            data = fetch_all_job_pages(params)
-            normalized_jobs = [
-                normalized_job
-                for job in data.get("jobs", [])
-                if (normalized_job := normalize_jobicy_job(job)) is not None
-            ]
-            data = {
-                **data,
-                "source": "jobicy",
-                "jobs": normalized_jobs,
-                "jobCount": len(normalized_jobs),
-            }
-            raw_file_path = save_raw_jobs(data, title, industry)
-            total_fetched += len(normalized_jobs)
-            raw_files.append(
-                {
-                    "title": title,
-                    "industry": industry,
-                    "path": raw_file_path,
-                }
-            )
+        )
 
     return raw_files, total_fetched
 
@@ -618,19 +611,12 @@ def normalize_arbeitnow_job(job):
     }
 
 
-def ingest_arbeitnow_jobs():
+def ingest_arbeitnow_jobs(source_plan, output_root=Path("data")):
     downloaded_jobs = fetch_all_arbeitnow_pages()
     normalized_jobs = []
 
     for job in downloaded_jobs:
-        title = job.get("title", "").lower()
-
-        is_target_role = any(
-            keyword in title
-            for keyword in ARBEITNOW_TARGET_TITLE_KEYWORDS
-        )
-
-        if not is_target_role:
+        if not _title_matches_source_plan(job.get("title", ""), source_plan):
             continue
 
         normalized_jobs.append(
@@ -645,6 +631,7 @@ def ingest_arbeitnow_jobs():
 
     data = {
         "source": "arbeitnow",
+        "searchPlan": _source_plan_metadata(source_plan),
         "downloadedJobCount": len(downloaded_jobs),
         "jobCount": len(normalized_jobs),
         "jobs": normalized_jobs,
@@ -654,6 +641,7 @@ def ingest_arbeitnow_jobs():
         data,
         "target roles",
         "arbeitnow",
+        output_root,
     )
 
     raw_file = {
@@ -664,28 +652,51 @@ def ingest_arbeitnow_jobs():
 
     return raw_file, len(normalized_jobs)
 
-def ingest_job():
-    jobicy_raw_files, jobicy_count = ingest_jobicy_jobs()
+def ingest_job(search_plan, output_root=None, fetch_policy=None):
+    output_root = Path(output_root or "data")
+    fetch_policy = fetch_policy or FetchPolicy()
 
-    arbeitnow_raw_file, arbeitnow_count = (
-        ingest_arbeitnow_jobs()
-    )
+    raw_files = []
+    total_fetched = 0
 
-    jobindex_raw_file, jobindex_count = (
-        ingest_jobindex_jobs()
-    )
-
-    raw_files = [
-        *jobicy_raw_files,
-        arbeitnow_raw_file,
-        jobindex_raw_file,
-    ]
-
-    total_fetched = (
-        jobicy_count
-        + arbeitnow_count
-        + jobindex_count
-    )
+    for source_plan in search_plan.sources:
+        if source_plan.source == "jobicy":
+            source_raw_files, source_count = ingest_jobicy_jobs(
+                source_plan,
+                output_root,
+            )
+            raw_files.extend(source_raw_files)
+        elif source_plan.source == "arbeitnow":
+            source_raw_file, source_count = ingest_arbeitnow_jobs(
+                source_plan,
+                output_root,
+            )
+            raw_files.append(source_raw_file)
+        elif source_plan.source == "jobindex":
+            source_raw_file, source_count = ingest_jobindex_jobs(
+                source_plan,
+                output_root,
+            )
+            raw_files.append(source_raw_file)
+        elif source_plan.source == "kariyernet":
+            source_raw_file, source_count = ingest_kariyernet_jobs(
+                source_plan,
+                output_root,
+                fetch_policy,
+            )
+            raw_files.append(source_raw_file)
+        elif source_plan.source == "careerjet":
+            source_raw_file, source_count = ingest_careerjet_jobs(
+                source_plan,
+                output_root,
+                fetch_policy,
+            )
+            raw_files.append(source_raw_file)
+        else:
+            raise ValueError(
+                f"No source adapter is implemented for {source_plan.source}"
+            )
+        total_fetched += source_count
 
     return raw_files, total_fetched
 
@@ -702,7 +713,10 @@ def process_jobs(raw_batches):
         industry = batch["industry"]
 
         for job in batch["jobs"]:
-            job_id = job["id"]
+            job_id = (
+                str(job.get("source") or "unknown"),
+                str(job.get("sourceJobId") or job["id"]),
+            )
 
             if job_id not in jobs_by_id:
                 jobs_by_id[job_id] = {
@@ -775,18 +789,9 @@ def repair_mojibake(value):
     return repaired
 
 
-def extract_skills_from_text(text):
-    text = text.lower()
-    found_skills = []
+def extract_skills_from_text(text, skill_aliases=None):
+    return extract_skills(text, skill_aliases or load_skill_taxonomy())
 
-    for skill, aliases in SKILL_ALIASES.items():
-        for alias in aliases:
-            pattern = rf"(?<!\w){re.escape(alias)}(?!\w)"
-            if re.search(pattern, text):
-                found_skills.append(skill)
-                break
-
-    return found_skills
 
 def extract_jobindex_stash(html):
     marker = "var Stash = "
@@ -829,10 +834,10 @@ def extract_jobindex_stash(html):
     raise ValueError("Jobindex Stash JSON is incomplete")
 
 
-def fetch_jobindex_search_page(query, page_number):
+def fetch_jobindex_search_page(query, page_number, max_age_days):
     params = {
         "q": query,
-        "jobage": JOBINDEX_JOB_AGE_DAYS,
+        "jobage": max_age_days,
         "sort": "score",
         "page": page_number,
     }
@@ -938,6 +943,7 @@ def _extract_jobposting_jsonld(soup):
             yield value
 
         yield from iter_nodes(value.get("@graph"))
+    fallback_posting = {}
 
     for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
         raw_json = script.string or script.get_text()
@@ -954,9 +960,11 @@ def _extract_jobposting_jsonld(soup):
             description = node.get("description")
 
             if isinstance(description, str) and description.strip():
-                return description
+                return node
+            if not fallback_posting and node.get("employmentType"):
+                fallback_posting = node
 
-    return ""
+    return fallback_posting
 
 
 def fetch_jobindex_detail(job_id):
@@ -1019,9 +1027,21 @@ def fetch_jobindex_detail(job_id):
     response.encoding = response.encoding or "utf-8"
 
     soup = BeautifulSoup(response.text, "html.parser")
+    job_posting = _extract_jobposting_jsonld(soup)
+    employment_types = job_posting.get("employmentType")
+    if isinstance(employment_types, str):
+        employment_types = [employment_types]
+    elif not isinstance(employment_types, list):
+        employment_types = []
 
+    job_types = [
+        value.strip()
+        for value in employment_types
+        if isinstance(value, str) and value.strip()
+    ]
     description_element = (
         soup.select_one(".jd-description")
+        or soup.select_one("#AdvertisementInnerContent")
         or soup.select_one('[itemprop="description"]')
         or soup.select_one(".job-description")
         or soup.select_one(".jobtext-jobad__main")
@@ -1032,22 +1052,20 @@ def fetch_jobindex_detail(job_id):
         or soup.select_one("main")
     )
 
-    if description_element:
-        # Keep HTML structure. Requirement extraction depends on headings and
-        # list items; get_text(" ") destroyed that information.
+    if description_element is not None and description_element.name != "meta":
+        # Keep the headings and lists used by requirement extraction.
         description = str(description_element)
     else:
-        description = _extract_jobposting_jsonld(soup)
+        description = job_posting.get("description")
 
-        if not description:
-            meta_description = soup.find(
+        if not isinstance(description, str) or not description.strip():
+            meta_description = description_element or soup.find(
                 "meta",
                 attrs={"name": "description"},
             )
-
             description = (
                 meta_description.get("content", "")
-                if meta_description
+                if meta_description is not None
                 else ""
             )
 
@@ -1067,6 +1085,7 @@ def fetch_jobindex_detail(job_id):
         "location": repair_mojibake(location),
         "url": response.url,
         "external": is_external,
+        "jobType": job_types,
     }
 
 
@@ -1133,7 +1152,7 @@ def normalize_jobindex_job(job):
         "companyName": repair_mojibake(company_name),
         "companyLogo": None,
         "jobIndustry": [],
-        "jobType": [],
+        "jobType": detail.get("jobType", []),
         "jobGeo": location or "Denmark",
         "jobCountry": "Denmark",
         "jobLevel": "",
@@ -1145,10 +1164,11 @@ def normalize_jobindex_job(job):
     }
 
 
-def ingest_jobindex_jobs():
+def ingest_jobindex_jobs(source_plan, output_root=Path("data")):
     jobs_by_id = {}
 
-    for query in JOBINDEX_QUERIES:
+    for request in source_plan.requests:
+        query = request.query
 
         for page_number in range(
             1,
@@ -1157,6 +1177,7 @@ def ingest_jobindex_jobs():
             results = fetch_jobindex_search_page(
                 query,
                 page_number,
+                source_plan.max_age_days,
             )
 
             if not results:
@@ -1178,16 +1199,10 @@ def ingest_jobindex_jobs():
                 if source_id in jobs_by_id:
                     continue
 
-                title = (
-                    job.get("headline") or ""
-                ).lower()
-
-                is_target_role = any(
-                    keyword in title
-                    for keyword in ARBEITNOW_TARGET_TITLE_KEYWORDS
-                )
-
-                if not is_target_role:
+                if not _title_matches_source_plan(
+                    job.get("headline") or "",
+                    source_plan,
+                ):
                     continue
 
                 try:
@@ -1217,6 +1232,7 @@ def ingest_jobindex_jobs():
 
     data = {
         "source": "jobindex",
+        "searchPlan": _source_plan_metadata(source_plan),
         "jobCount": len(normalized_jobs),
         "jobs": normalized_jobs,
     }
@@ -1225,6 +1241,7 @@ def ingest_jobindex_jobs():
         data,
         "target roles",
         "jobindex",
+        output_root,
     )
 
     return (
@@ -1236,14 +1253,15 @@ def ingest_jobindex_jobs():
         len(normalized_jobs),
     )
 
-def extract_job_skills(job):
-    return extract_skills_from_text(clean_job_text(job))
+def extract_job_skills(job, skill_aliases=None):
+    return extract_skills_from_text(clean_job_text(job), skill_aliases)
 
 
 def _normalized_heading(text):
     normalized = unescape(text).lower()
     normalized = (
         normalized
+        .replace("i̇", "i")
         .replace("’", "'")
         .replace("‘", "'")
         .replace("\xa0", " ")
@@ -1355,6 +1373,7 @@ def _append_requirement_line(
     secondary_required_text,
     preferred_text,
     required_skill_groups,
+    skill_aliases,
 ):
     line_lower = line.lower()
 
@@ -1373,16 +1392,59 @@ def _append_requirement_line(
         return
 
     if section == "required":
-        alternative_group = extract_alternative_skill_group(line)
-
-        if alternative_group:
+        for alternative_group in extract_alternative_skill_groups(line, skill_aliases):
             if alternative_group not in required_skill_groups:
                 required_skill_groups.append(alternative_group)
 
     required_text.append(line)
 
-def extract_alternative_skill_group(text):
-    text_lower = text.lower()
+def extract_alternative_skill_groups(text, taxonomy):
+    text_lower = normalize_matching_text(text)
+    families = getattr(taxonomy, "tool_families", {})
+    groups = []
+    similar_tools = re.fullmatch(
+        r"([\w .+\-]+(?:,\s*[\w .+\-]+)+)\s+or\s+similar[.!?]?",
+        text_lower,
+    )
+    if similar_tools:
+        platforms = set(families.get("cloud_data_platforms", ()))
+        listed_platforms = [
+            skill
+            for skill in extract_requirement_skills(similar_tools.group(1), taxonomy)
+            if skill in platforms
+        ]
+        if len(listed_platforms) >= 2:
+            groups.append(listed_platforms)
+    warehouse = families.get("cloud_data_warehouses", [])
+    similar_warehouse = re.search(
+        r"([^,;()]+?)\s+or\s+(?:(?:a|an)\s+)?(?:similar|equivalent)\s+"
+        r"(?:(?:cloud|data)\s+)*warehouse\b",
+        text_lower,
+    )
+    if similar_warehouse and set(extract_requirement_skills(
+        similar_warehouse.group(1), taxonomy
+    )).intersection(warehouse):
+        groups.append(list(warehouse))
+
+    bi_tools = families.get("bi_tools", [])
+    bi_examples = re.search(
+        r"\b(?:bi|business intelligence)\s+tools?\s+(?:such as|like)\s+([^,;()]+)",
+        text_lower,
+    )
+    if bi_examples and set(extract_requirement_skills(
+        bi_examples.group(1), taxonomy
+    )).intersection(bi_tools):
+        groups.append(list(bi_tools))
+
+    if groups:
+        return groups
+    group = extract_alternative_skill_group(text, taxonomy)
+    return [group] if group else []
+
+
+def extract_alternative_skill_group(text, skill_aliases=None):
+    text_lower = normalize_matching_text(text)
+    taxonomy = skill_aliases or load_skill_taxonomy()
 
     # Only inspect the actual example part inside parentheses.
     example_patterns = [
@@ -1396,16 +1458,25 @@ def extract_alternative_skill_group(text):
             continue
 
         example_text = match.group(1)
-        skills = extract_skills_from_text(example_text)
+        skills = extract_requirement_skills(example_text, taxonomy)
 
         # It is only an alternative group if we recognize
         # multiple alternatives.
         if len(skills) >= 2:
             return skills
-
-    skills = extract_skills_from_text(text_lower)
+    example_list = re.search(
+        r"\b(?:such as|for example|e\.g\.)\s+([^;()]+)", text_lower
+    )
+    if example_list and re.search(r"\bor\b", example_list.group(1)):
+        parts = re.split(r",\s*(?:or\s+)?|\s+or\s+", example_list.group(1))
+        alternatives = [extract_requirement_skills(part, taxonomy) for part in parts]
+        if len(alternatives) >= 3 and all(len(skills) == 1 for skills in alternatives):
+            group = list(dict.fromkeys(skills[0] for skills in alternatives))
+            if len(group) >= 3:
+                return group
+    skills = extract_requirement_skills(text_lower, taxonomy)
     has_explicit_alternative = re.search(
-        r"\b(?:or|and/or)\b",
+        r"\b(?:or|and/or|veya|ya da)\b",
         text_lower,
     )
 
@@ -1424,7 +1495,8 @@ def extract_alternative_skill_group(text):
 
     return []
 
-def extract_job_requirements(job):
+def extract_job_requirements(job, skill_aliases=None):
+    skill_aliases = skill_aliases or load_skill_taxonomy()
     required_skill_groups = []
     description_html = _decode_description_markup(
         job.get("jobDescription", "")
@@ -1473,6 +1545,7 @@ def extract_job_requirements(job):
                 secondary_required_text,
                 preferred_text,
                 required_skill_groups,
+                skill_aliases,
             )
 
     if not required_text and not secondary_required_text:
@@ -1504,17 +1577,21 @@ def extract_job_requirements(job):
                     secondary_required_text,
                     preferred_text,
                     required_skill_groups,
+                    skill_aliases,
                 )
 
     required_skills = []
 
     for line in required_text:
-        line_skills = extract_skills_from_text(line)
-        line_alternative_group = extract_alternative_skill_group(line)
+        line_skills = extract_requirement_skills(line, skill_aliases)
+        alternative_skills = {
+            skill for group in extract_alternative_skill_groups(line, skill_aliases)
+            for skill in group
+        }
 
         for skill in line_skills:
             if (
-                skill not in line_alternative_group
+                skill not in alternative_skills
                 and skill not in required_skills
             ):
                 required_skills.append(skill)
@@ -1524,11 +1601,15 @@ def extract_job_requirements(job):
     return {
         "required_skills": required_skills,
         "required_skill_groups": required_skill_groups,
-        "secondary_required_skills": extract_skills_from_text(
-            " ".join(secondary_required_text)
-        ),
-        "preferred_skills": extract_skills_from_text(" ".join(preferred_text)),
-        "mentioned_skills": extract_job_skills(job),
+        "secondary_required_skills": list(dict.fromkeys(
+            skill for line in secondary_required_text
+            for skill in extract_requirement_skills(line, skill_aliases)
+        )),
+        "preferred_skills": list(dict.fromkeys(
+            skill for line in preferred_text
+            for skill in extract_requirement_skills(line, skill_aliases)
+        )),
+        "mentioned_skills": extract_job_skills(job, skill_aliases),
         "structured_requirement_count": (
             len(required_text)
             + len(secondary_required_text)
@@ -1543,361 +1624,22 @@ def extract_job_requirements(job):
 # ---------------------------------------------------------------------------
 
 
-def evaluate_role_fit(job_title):
-    job_title_lower = job_title.lower()
-    role_rules = [
-        {
-            "keywords": ["analytics engineer"],
-            "role_family": "ANALYTICS_ENGINEERING",
-            "role_fit": "HIGH",
-        },
-        {
-            "keywords": ["data engineer", "data warehouse engineer"],
-            "role_family": "DATA_ENGINEERING",
-            "role_fit": "HIGH",
-        },
-        {
-            "keywords": ["data architect"],
-            "role_family": "DATA_ARCHITECTURE",
-            "role_fit": "MEDIUM",
-        },
-        {
-            "keywords": ["data platform", "data infrastructure"],
-            "role_family": "DATA_PLATFORM",
-            "role_fit": "MEDIUM",
-        },
-        {
-            "keywords": [
-                "business intelligence engineer",
-                "bi engineer",
-                "etl developer",
-            ],
-            "role_family": "BI_DATA_ENGINEERING",
-            "role_fit": "MEDIUM",
-        },
-        {
-            "keywords": [
-                "data analyst",
-                "business intelligence analyst",
-                "bi analyst",
-            ],
-            "role_family": "ANALYTICS",
-            "role_fit": "LOW",
-        },
-        {
-            "keywords": [
-                "data scientist",
-                "machine learning engineer",
-                "ai engineer",
-            ],
-            "role_family": "DATA_SCIENCE_ML",
-            "role_fit": "LOW",
-        },
-    ]
+def evaluate_role_fit(job_title, profile, role_taxonomy=None):
+    taxonomy = role_taxonomy or load_role_taxonomy()
+    facts = classify_role(job_title, taxonomy)
+    return match_role_to_profile(job_title, facts, profile)
 
-    for rule in role_rules:
-        if any(keyword in job_title_lower for keyword in rule["keywords"]):
-            return {
-                "role_family": rule["role_family"],
-                "role_fit": rule["role_fit"],
-                "reason": f"Matched role family: {rule['role_family']}",
-            }
-
-    return {
-        "role_family": "OTHER",
-        "role_fit": "LOW",
-        "reason": "No target role family matched",
-    }
-
-def _experience_years_fit(description_text):
-    """Map explicit candidate-experience requirements to seniority fit."""
-    normalized = (
-        (description_text or "")
-        .replace("–", "-")
-        .replace("—", "-")
+def evaluate_seniority_fit(job, profile):
+    facts = extract_seniority_facts(
+        job,
+        description_text=clean_job_text(job),
     )
-    signals = []
-
-    def has_candidate_experience_context(match):
-        window = normalized[
-            max(0, match.start() - 80):
-            min(len(normalized), match.end() + 100)
-        ]
-
-        # Do not mistake company age or benefit wording for candidate seniority.
-        if re.search(
-            r"\b(?:founded|company has|we have been|operating for|"
-            r"in business for)\b",
-            window,
-        ):
-            return False
-
-        return bool(
-            re.search(
-                r"\b(?:experience|experienced|professional|commercial|"
-                r"hands-on|working|worked|building|developing|engineering)\b",
-                window,
-            )
-        )
-
-    def fit_for_minimum(minimum_years):
-        if minimum_years <= 2:
-            return "LOW"
-        if minimum_years <= 4:
-            return "MEDIUM"
-        return "HIGH"
-
-    range_pattern = re.compile(
-        r"\b(\d{1,2})\s*(?:-|to)\s*(\d{1,2})\s*(?:years?|yrs?)\b"
-    )
-    for match in range_pattern.finditer(normalized):
-        if not has_candidate_experience_context(match):
-            continue
-
-        minimum_years = int(match.group(1))
-        maximum_years = int(match.group(2))
-
-        if maximum_years < minimum_years:
-            continue
-
-        if maximum_years <= 3:
-            signals.append("LOW")
-        elif minimum_years >= 5:
-            signals.append("HIGH")
-        else:
-            signals.append("MEDIUM")
-
-    minimum_pattern = re.compile(
-        r"\b(?:at least|minimum(?: of)?|more than|over)\s*"
-        r"(\d{1,2})\s*(?:\+\s*)?(?:years?|yrs?)\b"
-    )
-    for match in minimum_pattern.finditer(normalized):
-        if has_candidate_experience_context(match):
-            signals.append(fit_for_minimum(int(match.group(1))))
-
-    plus_pattern = re.compile(
-        r"\b(\d{1,2})\s*\+\s*(?:years?|yrs?)\b"
-    )
-    for match in plus_pattern.finditer(normalized):
-        if has_candidate_experience_context(match):
-            signals.append(fit_for_minimum(int(match.group(1))))
-
-    exact_pattern = re.compile(
-        r"(?<![\d-])(\d{1,2})\s*(?:years?|yrs?)\s+"
-        r"(?:of\s+)?(?:relevant\s+|professional\s+|hands-on\s+)?"
-        r"experience\b"
-    )
-    for match in exact_pattern.finditer(normalized):
-        signals.append(fit_for_minimum(int(match.group(1))))
-
-    if not signals:
-        return None
-
-    unique_signals = set(signals)
-
-    # Conflicting requirements should be reviewed instead of auto-skipped.
-    if len(unique_signals) > 1:
-        return "MEDIUM"
-
-    return signals[0]
+    return match_seniority_to_profile(facts, profile)
 
 
-def evaluate_seniority_fit(job):
-    title = (job.get("jobTitle") or "").lower()
-    level = (job.get("jobLevel") or "").lower()
-    description_text = clean_job_text(job)
-
-    below_target_terms = [
-        "junior",
-        "intern",
-        "internship",
-        "working student",
-        "werkstudent",
-        "graduate",
-        "trainee",
-    ]
-
-    if any(term in title for term in below_target_terms):
-        return "LOW"
-
-    if "principal" in title:
-        return "STRETCH"
-
-    if "staff" in title or "lead" in title:
-        return "MEDIUM"
-
-    title_is_target_level = (
-        "senior" in title
-        or "experienced" in title
-    )
-
-    level_is_target_level = level in {
-        "senior",
-        "midweight",
-        "mid-level",
-    }
-
-    if level in {
-        "junior",
-        "intern",
-        "internship",
-        "entry-level",
-        "entry level",
-    }:
-        return "LOW"
-
-    experience_fit = _experience_years_fit(description_text)
-
-    if title_is_target_level or level_is_target_level:
-        # A senior title combined with a clearly junior experience band is
-        # internally inconsistent and should be reviewed, not auto-applied.
-        if experience_fit == "LOW":
-            return "MEDIUM"
-        return "HIGH"
-
-    if experience_fit:
-        return experience_fit
-
-    if re.search(
-        r"\b(?:step up|grow|progress)\s+(?:in)?to\s+(?:a\s+)?senior\b",
-        description_text,
-    ):
-        return "MEDIUM"
-
-    experienced_role_patterns = [
-        r"\b(?:looking|searching|seeking|hiring)\s+(?:for\s+)?"
-        r"(?:an?\s+)?experienced\s+"
-        r"(?:data|analytics|platform|business intelligence)\s+"
-        r"(?:engineer|architect)\b",
-        r"\b(?:you(?:'re| are)|as)\s+an?\s+experienced\s+"
-        r"(?:data|analytics|platform|business intelligence)\s+"
-        r"(?:engineer|architect)\b",
-        r"\berfaren\s+(?:data|analytics|platform)\s+"
-        r"(?:engineer|arkitekt)\b",
-    ]
-
-    if any(
-        re.search(pattern, description_text)
-        for pattern in experienced_role_patterns
-    ):
-        return "HIGH"
-
-    return "UNKNOWN"
-
-
-def evaluate_location_fit(job):
-    geo = repair_mojibake(job.get("jobGeo") or "").lower().strip()
-    source = (job.get("source") or "").lower()
-
-    geo = re.sub(r"\s*[-–—]\s*", " ", geo)
-    geo = re.sub(r"\s+", " ", geo)
-
-    # Location bilgisi yoksa otomatik eleme.
-    if not geo or geo in {"unknown", "remote", "homeoffice"}:
-        return "REVIEW"
-
-    # Jobindex esas olarak Denmark ilanları getiriyor.
-    # Bilinen yabancı ülke/lokasyon yoksa Denmark kabul et.
-    if source == "jobindex":
-        foreign_terms = [
-            "germany",
-            "deutschland",
-            "netherlands",
-            "belgium",
-            "france",
-            "switzerland",
-            "sweden",
-            "norway",
-            "finland",
-            "united kingdom",
-            "england",
-            "london",
-            "paris",
-            "amsterdam",
-            "berlin",
-            "hamburg",
-            "munich",
-            "münchen",
-            "zurich",
-            "zürich",
-            "stockholm",
-            "oslo",
-            "brussels",
-        ]
-
-        if not any(term in geo for term in foreign_terms):
-            return "APPLY"
-
-    # Denmark: relocation gerekmeyen doğrudan target.
-    denmark_terms = [
-        "denmark",
-        "danmark",
-        "copenhagen",
-        "københavn",
-        "aarhus",
-        "odense",
-        "aalborg",
-    ]
-
-    if any(term in geo for term in denmark_terms):
-        return "APPLY"
-
-    # Target countries where relocation may be required.
-    relocation_target_terms = [
-        "germany",
-        "deutschland",
-        "berlin",
-        "hamburg",
-        "munich",
-        "münchen",
-        "cologne",
-        "köln",
-        "frankfurt",
-        "stuttgart",
-        "düsseldorf",
-        "dusseldorf",
-
-        "netherlands",
-        "holland",
-        "amsterdam",
-        "rotterdam",
-        "utrecht",
-        "eindhoven",
-        "the hague",
-        "den haag",
-
-        "belgium",
-        "brussels",
-        "bruxelles",
-        "antwerp",
-        "antwerpen",
-        "ghent",
-        "gent",
-        "leuven",
-    ]
-
-    if any(term in geo for term in relocation_target_terms):
-        return "REVIEW"
-
-    broad_remote_terms = [
-        "anywhere",
-        "worldwide",
-        "global",
-        "remote europe",
-        "europe remote",
-        "europe",
-        "european union",
-        "remote eu",
-        "remote eea",
-    ]
-
-    if any(term in geo for term in broad_remote_terms):
-        return "APPLY"
-
-    if "emea" in geo:
-        return "REVIEW"
-
-    return "SKIP"
+def evaluate_location_fit(job, profile):
+    facts = extract_location_facts(job)
+    return match_location_to_profile(facts, profile)
 
 
 def detect_posting_language(job):
@@ -1922,6 +1664,7 @@ def detect_posting_language(job):
         "nl": "DUTCH",
         "de": "GERMAN",
         "fr": "FRENCH",
+        "tr": "TURKISH",
     }
     return {
         "posting_language": language_map.get(detected.lang, "OTHER"),
@@ -1929,183 +1672,62 @@ def detect_posting_language(job):
     }
 
 
-def evaluate_language_fit(job):
-    text = clean_job_text(job)
+def evaluate_language_fit(job, profile):
     posting_language = detect_posting_language(job)
-    local_languages = ["danish", "dutch", "german", "french", "flemish"]
-    required_languages = []
-    preferred_languages = []
-    not_required_languages = []
-
-    for language in local_languages:
-        english_alternative_patterns = [
-            rf"\b{language}\b\s+or\s+english\b",
-            rf"\benglish\b\s+or\s+{language}\b",
-        ]
-        not_required_patterns = [
-            rf"\b{language}\b.{{0,30}}"
-            rf"(?:is\s+not|isn't|isn’t|not)\s+"
-            rf"(?:required|mandatory|essential|needed|necessary|"
-            rf"a\s+requirement)\b",
-            rf"\b(?:no|without)\s+{language}\b.{{0,20}}"
-            rf"\b(?:required|requirement|needed|necessary)\b",
-            rf"\b(?:do\s+not|don't|don’t)\s+(?:need|require)\s+"
-            rf"(?:to\s+(?:speak|know|understand)\s+)?{language}\b",
-        ]
-        required_patterns = [
-            rf"\b{language}\b.{{0,40}}\b(required|mandatory|essential)\b",
-            rf"\b(required|mandatory|essential)\b.{{0,40}}\b{language}\b",
-            rf"\b(fluent|fluency|native)\b.{{0,30}}\b{language}\b",
-            rf"\bmust\b.{{0,30}}\b(speak|know|understand)\b.{{0,30}}\b{language}\b",
-        ]
-        preferred_patterns = [
-            rf"\b{language}\b.{{0,40}}\b(preferred|advantage|plus|beneficial)\b",
-            rf"\b(preferred|advantage|plus|beneficial)\b.{{0,40}}\b{language}\b",
-            rf"\bnice to have\b.{{0,40}}\b{language}\b",
-        ]
-        has_english_alternative = any(
-            re.search(pattern, text) for pattern in english_alternative_patterns
-        )
-        is_explicitly_not_required = any(
-            re.search(pattern, text) for pattern in not_required_patterns
-        )
-
-        if is_explicitly_not_required:
-            not_required_languages.append(language)
-
-        if (
-            not has_english_alternative
-            and not is_explicitly_not_required
-            and any(
-                re.search(pattern, text)
-                for pattern in required_patterns
-            )
-        ):
-            required_languages.append(language)
-        elif any(re.search(pattern, text) for pattern in preferred_patterns):
-            preferred_languages.append(language)
-
-    result = {
-        "posting_lang": posting_language["posting_language"],
-        "language_confidence": posting_language["language_confidence"],
-        "required_languages": required_languages,
-        "preferred_languages": preferred_languages,
-        "not_required_languages": not_required_languages,
-    }
-
-    if required_languages:
-        return {
-            **result,
-            "language_fit": "FAIL",
-            "reason": f"Required local language: {', '.join(required_languages)}",
-        }
-    if preferred_languages:
-        return {
-            **result,
-            "language_fit": "PASS",
-            "reason": (
-                "Local language is preferred but not required: "
-                f"{', '.join(preferred_languages)}"
-            ),
-        }
-    if not_required_languages:
-        return {
-            **result,
-            "language_fit": "PASS",
-            "reason": (
-                "Local language is explicitly not required: "
-                f"{', '.join(not_required_languages)}"
-            ),
-        }
-    if posting_language["posting_language"] not in {
-        "DANISH",
-        "ENGLISH",
-        "UNKNOWN",
-    }:
-        return {
-            **result,
-            "language_fit": "FAIL",
-            "reason": "Posting language is neither Danish nor English",
-        }
-
-    if posting_language["posting_language"] == "DANISH":
-        return {
-            **result,
-            "language_fit": "REVIEW",
-            "reason": (
-                "The posting is written in Danish, but no explicit English "
-                "working-language alternative was found"
-            ),
-        }
-
+    facts = extract_language_facts(
+        clean_job_text(job),
+        posting_language=posting_language["posting_language"],
+    )
+    result = match_language_to_profile(facts, profile)
     return {
         **result,
-        "language_fit": "UNKNOWN",
-        "reason": "No explicit local-language requirement found",
+        "posting_lang": posting_language["posting_language"],
+        "language_confidence": posting_language["language_confidence"],
     }
 
 
-def evaluate_work_authorization(job):
-    text = clean_job_text(job)
-    no_sponsorship_patterns = [
-        "no visa sponsorship",
-        "visa sponsorship is not available",
-        "unable to sponsor",
-        "cannot sponsor",
-        "we do not sponsor",
-        "without sponsorship",
-    ]
-    existing_authorization_patterns = [
-        "must have the right to work",
-        "must already have the right to work",
-        "must be authorized to work",
-        "must already be authorized to work",
-        "existing work authorization",
-        "eu citizens only",
-        "eea citizens only",
-    ]
-    sponsorship_available_patterns = [
-        "visa sponsorship available",
-        "visa sponsorship is available",
-        "we sponsor visas",
-        "work permit sponsorship",
-        "sponsorship provided",
-        "visa support available",
-    ]
+def evaluate_work_authorization(job, profile, location_facts=None):
+    location_facts = location_facts or extract_location_facts(job)
+    facts = extract_authorization_facts(clean_job_text(job))
+    return match_authorization_to_profile(
+        facts,
+        profile,
+        job_countries=location_facts.countries,
+    )
 
-    for phrase in no_sponsorship_patterns:
-        if phrase in text:
-            return {
-                "work_authorization_fit": "FAIL",
-                "authorization_signal": "NO_SPONSORSHIP",
-                "reason": f"Employer states no sponsorship: '{phrase}'",
-            }
-    for phrase in existing_authorization_patterns:
-        if phrase in text:
-            return {
-                "work_authorization_fit": "FAIL",
-                "authorization_signal": "EXISTING_AUTH_REQUIRED",
-                "reason": f"Existing work authorization required: '{phrase}'",
-            }
-    for phrase in sponsorship_available_patterns:
-        if phrase in text:
-            return {
-                "work_authorization_fit": "PASS",
-                "authorization_signal": "SPONSORSHIP_AVAILABLE",
-                "reason": f"Employer indicates sponsorship support: '{phrase}'",
-            }
 
-    return {
-        "work_authorization_fit": "UNKNOWN",
-        "authorization_signal": "UNKNOWN",
-        "reason": "No explicit work authorization or sponsorship information found",
+def evaluate_employment_type_fit(job, profile):
+    employment_types = extract_employment_types(job)
+    return match_employment_to_profile(employment_types, profile)
+
+
+def evaluate_technical_fit(job, profile, skill_taxonomy=None):
+    technical_policy = profile.preferences.technical
+    cv_declared = {
+        skill.name for skill in profile.evidence.skills
+        if skill.status == "growth" and "cv_mention_pending_review" in skill.provenance
     }
+    cv_credit = cv_declared if technical_policy.cv_mentions_count_as_match else set()
+    candidate_skills = profile.evidence.verified_skills | cv_credit
+    candidate_growth_skills = profile.evidence.growth_skills - cv_credit
+    skill_taxonomy = skill_taxonomy or load_skill_taxonomy()
+    def display_name(skill):
+        return skill_label(skill, skill_taxonomy) if is_esco_skill(skill) else skill
 
+    validate_profile_skills(profile, skill_taxonomy)
+    requirements = extract_job_requirements(job, skill_taxonomy)
 
-def evaluate_technical_fit(job):
-    requirements = extract_job_requirements(job)
-
-    required_skills = requirements["required_skills"]
+    contextual_skills = load_contextual_skills()
+    contextual_required_skills = [
+        skill
+        for skill in requirements["required_skills"]
+        if skill in contextual_skills
+    ]
+    required_skills = [
+        skill
+        for skill in requirements["required_skills"]
+        if skill not in contextual_skills
+    ]
     required_skill_groups = requirements["required_skill_groups"]
     secondary_required_skills = requirements["secondary_required_skills"]
     preferred_skills = requirements["preferred_skills"]
@@ -2113,20 +1735,20 @@ def evaluate_technical_fit(job):
     matched_required = [
         skill
         for skill in required_skills
-        if skill in CANDIDATE_SKILLS
+        if skill in candidate_skills
     ]
 
     growth_required = [
         skill
         for skill in required_skills
-        if skill in CANDIDATE_GROWTH_SKILLS
+        if skill in candidate_growth_skills
     ]
 
     missing_required = [
         skill
         for skill in required_skills
-        if skill not in CANDIDATE_SKILLS
-        and skill not in CANDIDATE_GROWTH_SKILLS
+        if skill not in candidate_skills
+        and skill not in candidate_growth_skills
     ]
 
     matched_required_groups = []
@@ -2137,13 +1759,13 @@ def evaluate_technical_fit(job):
         matched = [
             skill
             for skill in group
-            if skill in CANDIDATE_SKILLS
+            if skill in candidate_skills
         ]
 
         growth = [
             skill
             for skill in group
-            if skill in CANDIDATE_GROWTH_SKILLS
+            if skill in candidate_growth_skills
         ]
 
         if matched:
@@ -2168,39 +1790,39 @@ def evaluate_technical_fit(job):
     matched_secondary = [
         skill
         for skill in secondary_required_skills
-        if skill in CANDIDATE_SKILLS
+        if skill in candidate_skills
     ]
 
     growth_secondary = [
         skill
         for skill in secondary_required_skills
-        if skill in CANDIDATE_GROWTH_SKILLS
+        if skill in candidate_growth_skills
     ]
 
     missing_secondary = [
         skill
         for skill in secondary_required_skills
-        if skill not in CANDIDATE_SKILLS
-        and skill not in CANDIDATE_GROWTH_SKILLS
+        if skill not in candidate_skills
+        and skill not in candidate_growth_skills
     ]
 
     matched_preferred = [
         skill
         for skill in preferred_skills
-        if skill in CANDIDATE_SKILLS
+        if skill in candidate_skills
     ]
 
     growth_preferred = [
         skill
         for skill in preferred_skills
-        if skill in CANDIDATE_GROWTH_SKILLS
+        if skill in candidate_growth_skills
     ]
 
     missing_preferred = [
         skill
         for skill in preferred_skills
-        if skill not in CANDIDATE_SKILLS
-        and skill not in CANDIDATE_GROWTH_SKILLS
+        if skill not in candidate_skills
+        and skill not in candidate_growth_skills
     ]
 
     mentioned_skills = requirements["mentioned_skills"]
@@ -2225,11 +1847,19 @@ def evaluate_technical_fit(job):
         len(growth_required)
         + len(growth_required_groups)
     )
+    cv_mentions = cv_declared - cv_credit
+    pending_required = sorted(cv_mentions.intersection(growth_required))
+    pending_groups = [
+        sorted(cv_mentions.intersection(group["matched_by"]))
+        for group in growth_required_groups
+        if cv_mentions.intersection(group["matched_by"])
+    ]
+    pending_core = len(pending_required) + len(pending_groups)
 
     if total_core_requirements:
         core_coverage = (
             matched_core
-            + 0.5 * growth_core
+            + technical_policy.growth_skill_weight * growth_core
         ) / total_core_requirements
     else:
         core_coverage = None
@@ -2248,7 +1878,14 @@ def evaluate_technical_fit(job):
         technical_evidence_status = "REQUIREMENTS_PARSE_FAILED"
     else:
         technical_evidence_status = "NO_EXPLICIT_TECH_REQUIREMENTS"
-
+    apply_threshold = technical_policy.apply_core_coverage
+    has_core_gaps = bool(
+        missing_required or growth_required or missing_required_groups or growth_required_groups
+    )
+    meets_apply_threshold = (
+        not has_core_gaps if apply_threshold is None
+        else core_coverage is not None and core_coverage >= apply_threshold
+    )
     if core_coverage is None:
         fit = "UNKNOWN"
 
@@ -2278,21 +1915,31 @@ def evaluate_technical_fit(job):
             ),
         }
         reason = reason_by_status[technical_evidence_status]
+    elif (
+        pending_core
+        and (apply_threshold is None or not meets_apply_threshold)
+        and (
+            matched_core + pending_core
+            + technical_policy.growth_skill_weight * (growth_core - pending_core)
+        ) / total_core_requirements >= technical_policy.minimum_core_coverage
+    ):
+        fit = "MEDIUM"
+        pending_labels = [display_name(skill) for skill in pending_required] + [
+            " / ".join(display_name(skill) for skill in group) for group in pending_groups
+        ]
+        reason = "Core skills mentioned in the CV still need verification: " + ", ".join(pending_labels)
 
-    elif core_coverage < 0.6:
+    elif core_coverage < technical_policy.minimum_core_coverage:
         fit = "LOW"
 
-        gaps = list(
-            missing_required
-            + growth_required
-        )
+        gaps = [display_name(skill) for skill in missing_required + growth_required]
 
         for group in missing_required_groups:
-            gaps.append(" / ".join(group))
+            gaps.append(" / ".join(display_name(skill) for skill in group))
 
         for group in growth_required_groups:
             gaps.append(
-                " / ".join(group["alternatives"])
+                " / ".join(display_name(skill) for skill in group["alternatives"])
             )
 
         reason = (
@@ -2300,12 +1947,7 @@ def evaluate_technical_fit(job):
             + ", ".join(gaps)
         )
 
-    elif (
-        missing_required
-        or growth_required
-        or missing_required_groups
-        or growth_required_groups
-    ):
+    elif not meets_apply_threshold:
         fit = "MEDIUM"
         reason = (
             "Core role is partially matched, but some required skills "
@@ -2313,7 +1955,12 @@ def evaluate_technical_fit(job):
         )
 
     elif missing_secondary:
-        fit = "MEDIUM"
+        if technical_policy.missing_secondary_policy == "reject":
+            fit = "LOW"
+        elif technical_policy.missing_secondary_policy == "review":
+            fit = "MEDIUM"
+        else:
+            fit = "HIGH"
         reason = (
             "Core required skills are matched, but some secondary "
             "requirements are missing"
@@ -2321,7 +1968,15 @@ def evaluate_technical_fit(job):
 
     else:
         fit = "HIGH"
-        reason = "Core technical requirements are strongly matched"
+        if has_core_gaps:
+            reason = f"Core technical coverage {core_coverage:.0%} meets the apply threshold"
+
+        elif cv_credit.intersection(matched_required) or any(
+            cv_credit.intersection(group["matched_by"]) for group in matched_required_groups
+        ):
+            reason = "Core technical requirements match verified or CV-documented skills"
+        else:
+            reason = "Core technical requirements are strongly matched"
 
     return {
         "technical_fit": fit,
@@ -2331,12 +1986,18 @@ def evaluate_technical_fit(job):
         "mentioned_skills": mentioned_skills,
 
         "required_skills": required_skills,
+        "contextual_required_skills": contextual_required_skills,
         "matched_required_skills": matched_required,
+        "cv_matched_required_skills": [skill for skill in matched_required if skill in cv_credit],
         "growth_required_skills": growth_required,
         "missing_required_skills": missing_required,
 
         "required_skill_groups": required_skill_groups,
         "matched_required_groups": matched_required_groups,
+        "cv_matched_required_groups": [
+            {**group, "matched_by": [skill for skill in group["matched_by"] if skill in cv_credit]}
+            for group in matched_required_groups if cv_credit.intersection(group["matched_by"])
+        ],
         "growth_required_groups": growth_required_groups,
         "missing_required_groups": missing_required_groups,
 
@@ -2372,7 +2033,12 @@ def make_decision(
     language,
     authorization,
     technical,
+    employment=None,
 ):
+    employment = employment or {
+        "employment_fit": "UNKNOWN",
+        "reason": "Employment type was not evaluated",
+    }
     skip_reasons = []
 
     if role["role_fit"] == "LOW":
@@ -2387,6 +2053,8 @@ def make_decision(
         skip_reasons.append(authorization["reason"])
     if technical["technical_fit"] == "LOW":
         skip_reasons.append(technical["reason"])
+    if employment["employment_fit"] == "SKIP":
+        skip_reasons.append(employment["reason"])
 
     if skip_reasons:
         return {"decision": "SKIP", "reasons": skip_reasons}
@@ -2401,13 +2069,12 @@ def make_decision(
         review_reasons.append("Regional location requires review")
     if language["language_fit"] == "REVIEW":
         review_reasons.append(language["reason"])
-    if (
-        authorization["work_authorization_fit"] == "REVIEW"
-        and location != "APPLY"
-    ):
+    if authorization["work_authorization_fit"] == "REVIEW":
         review_reasons.append(authorization["reason"])
     if technical["technical_fit"] in {"UNKNOWN", "MEDIUM"}:
         review_reasons.append(technical["reason"])
+    if employment["employment_fit"] == "REVIEW":
+        review_reasons.append(employment["reason"])
 
     if review_reasons:
         return {"decision": "REVIEW", "reasons": review_reasons}
@@ -2418,13 +2085,28 @@ def make_decision(
     }
 
 
-def evaluate_job(job):
-    role = evaluate_role_fit(job.get("jobTitle", ""))
-    seniority = evaluate_seniority_fit(job)
-    location = evaluate_location_fit(job)
-    language = evaluate_language_fit(job)
-    authorization = evaluate_work_authorization(job)
-    technical = evaluate_technical_fit(job)
+def evaluate_job(
+    job,
+    profile,
+    role_taxonomy=None,
+    skill_taxonomy=None,
+):
+    location_facts = extract_location_facts(job)
+    role = evaluate_role_fit(
+        job.get("jobTitle", ""),
+        profile,
+        role_taxonomy,
+    )
+    seniority = evaluate_seniority_fit(job, profile)
+    location = match_location_to_profile(location_facts, profile)
+    language = evaluate_language_fit(job, profile)
+    authorization = evaluate_work_authorization(
+        job,
+        profile,
+        location_facts,
+    )
+    technical = evaluate_technical_fit(job, profile, skill_taxonomy)
+    employment = evaluate_employment_type_fit(job, profile)
     decision = make_decision(
         role,
         seniority,
@@ -2432,6 +2114,7 @@ def evaluate_job(job):
         language,
         authorization,
         technical,
+        employment,
     )
 
     return {
@@ -2440,25 +2123,24 @@ def evaluate_job(job):
             "role": role,
             "seniority_fit": seniority,
             "location_fit": location,
+            "work_model": location_facts.work_model,
+            "remote_scopes": list(location_facts.remote_scopes),
             "language": language,
             "work_authorization": authorization,
             "technical": technical,
+            "employment": employment,
+        },
+        "candidate_profile": {
+            "profile_id": profile.profile_id,
+            "schema_version": profile.schema_version,
         },
         "decision": decision["decision"],
         "decision_reasons": decision["reasons"],
     }
 
 
-def save_evaluated_jobs(evaluated_jobs):
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_directory = Path("data/processed")
-    output_directory.mkdir(parents=True, exist_ok=True)
-    file_path = output_directory / f"evaluated_jobs_{timestamp}.json"
-
-    with file_path.open("w", encoding="utf-8") as file:
-        json.dump(evaluated_jobs, file, indent=4, ensure_ascii=False)
-
-    return str(file_path)
+def save_evaluated_jobs(evaluated_jobs, output_root=Path("data")):
+    return write_json_artifact(Path(output_root) / "processed", "evaluated_jobs", evaluated_jobs)
 
 
 def save_run_metadata(
@@ -2469,8 +2151,12 @@ def save_run_metadata(
     skip_jobs,
     run_id,
     source_counts,
+    profile_metadata=None,
+    output_root=Path("data"),
+    input_mode="live",
+    evaluation_stats=None,
 ):
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    timestamp = datetime.now(timezone.utc).isoformat()
     metadata = {
         "run_timestamp": timestamp,
         "total_fetched": total_fetched,
@@ -2479,40 +2165,62 @@ def save_run_metadata(
         "review_jobs": review_jobs,
         "skip_jobs": skip_jobs,
         "source_counts": source_counts,
+        "input_mode": input_mode,
+        "evaluation_stats": evaluation_stats or {},
         "airflow_run_id": run_id,
+        **(profile_metadata or {}),
     }
-    output_directory = Path("data/run_metadata")
-    output_directory.mkdir(parents=True, exist_ok=True)
-    file_path = output_directory / f"run_{timestamp}.json"
-
-    with file_path.open("w", encoding="utf-8") as file:
-        json.dump(metadata, file, indent=4, ensure_ascii=False)
-
-    return str(file_path)
+    return write_json_artifact(Path(output_root) / "run_metadata", "run", metadata)
 
 
-def transform_jobs(raw_files):
+def transform_jobs(
+    raw_files,
+    profile,
+    output_root=None,
+    role_taxonomy=None,
+    skill_taxonomy=None,
+    *,
+    input_mode="live",
+    evaluation_stats=None,
+    observed_sources=None,
+):
+    output_root = Path(output_root or output_root_for_profile(profile))
     raw_batches = []
 
     for raw_file in raw_files:
-        with Path(raw_file["path"]).open(encoding="utf-8") as file:
-            data = json.load(file)
+        jobs = raw_file.get("jobs")
+        if jobs is None:
+            with Path(raw_file["path"]).open(encoding="utf-8") as file:
+                jobs = json.load(file).get("jobs", [])
 
         raw_batches.append(
             {
                 "title": raw_file["title"],
                 "industry": raw_file["industry"],
-                "jobs": data.get("jobs", []),
+                "jobs": jobs,
             }
         )
 
-    all_jobs = process_jobs(raw_batches)
-    evaluated_jobs = [evaluate_job(job) for job in all_jobs]
+    output_root.mkdir(parents=True, exist_ok=True)
+    key = digest([
+        profile_fingerprint(profile), role_taxonomy, skill_taxonomy,
+        getattr(skill_taxonomy, "tool_families", {}),
+    ])
+    all_jobs, evaluated_jobs, stats = sync_jobs(
+        output_root / f"vacancies-{input_mode}.sqlite3",
+        process_jobs(raw_batches),
+        lambda job: evaluate_job(job, profile, role_taxonomy, skill_taxonomy),
+        key,
+        observed_sources=observed_sources,
+    )
+    if evaluation_stats is not None:
+        evaluation_stats.update(stats)
     decision_buckets = {"APPLY": [], "REVIEW": [], "SKIP": []}
 
     for job in evaluated_jobs:
         decision_buckets[job["decision"]].append(job)
 
-    save_evaluated_jobs(evaluated_jobs)
+    save_evaluated_jobs(evaluated_jobs, output_root)
+    write_json_artifact(output_root / "reports", "shortlist", decision_buckets["APPLY"])
 
     return all_jobs, evaluated_jobs, decision_buckets

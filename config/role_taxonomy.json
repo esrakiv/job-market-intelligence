@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "families": {
+    "DATA_ENGINEERING": {
+      "title_aliases": [
+        "data engineer",
+        "data warehouse engineer"
+      ]
+    },
+    "ANALYTICS_ENGINEERING": {
+      "title_aliases": [
+        "analytics engineer"
+      ]
+    },
+    "DATA_ARCHITECTURE": {
+      "title_aliases": [
+        "data architect"
+      ]
+    },
+    "DATA_PLATFORM": {
+      "title_aliases": [
+        "data platform engineer",
+        "data platform",
+        "data infrastructure"
+      ]
+    },
+    "BI_DATA_ENGINEERING": {
+      "title_aliases": [
+        "business intelligence engineer",
+        "bi engineer",
+        "etl developer"
+      ]
+    },
+    "ANALYTICS": {
+      "title_aliases": [
+        "data analyst",
+        "veri analisti",
+        "business intelligence analyst",
+        "bi analyst",
+        "operations analyst",
+        "operasyon analisti",
+        "marketing analyst",
+        "pazarlama analisti",
+        "financial analyst",
+        "finansal analist"
+      ]
+    },
+    "DATA_SCIENCE_ML": {
+      "title_aliases": [
+        "data scientist",
+        "machine learning engineer",
+        "ai engineer"
+      ]
+    },
+    "BUSINESS_ANALYSIS": {
+      "title_aliases": [
+        "business analyst",
+        "business systems analyst",
+        "business process analyst",
+        "functional analyst",
+        "systems analyst",
+        "iş analisti",
+        "iş süreçleri analisti",
+        "süreç analisti",
+        "fonksiyonel analist",
+        "sistem analisti"
+      ]
+    },
+    "PRODUCT_MANAGEMENT": {
+      "title_aliases": [
+        "product manager",
+        "associate product manager",
+        "junior product manager",
+        "product analyst",
+        "product specialist",
+        "ürün yöneticisi",
+        "ürün analisti",
+        "ürün uzmanı",
+        "ürün yönetim uzman yardımcısı",
+        "ürün uzman yardımcısı"
+      ]
+    },
+    "REPORTING_ANALYTICS": {
+      "title_aliases": [
+        "reporting analyst",
+        "raporlama analisti",
+        "raporlama uzmanı",
+        "analiz ve raporlama uzmanı",
+        "business reporting analyst"
+      ]
+    }
+  }
+}

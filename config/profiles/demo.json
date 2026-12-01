@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "profile_id": "demo",
+  "evidence": {
+    "experience_years": 6,
+    "skills": [
+      {"name": "sql", "status": "verified", "provenance": ["synthetic_example"]},
+      {"name": "python", "status": "verified", "provenance": ["synthetic_example"]},
+      {"name": "dbt", "status": "verified", "provenance": ["synthetic_example"]}
+    ],
+    "languages": [
+      {"code": "en", "level": "professional", "provenance": ["synthetic_example"]}
+    ]
+  },
+  "preferences": {
+    "role_families": [{"id": "DATA_ENGINEERING", "priority": "high"}],
+    "seniority": {
+      "accepted": ["mid", "senior"],
+      "review": ["lead"],
+      "rejected": ["intern", "entry", "junior"],
+      "experience": {"accepted": ["mid", "senior"]},
+      "unknown_policy": "review"
+    },
+    "location": {
+      "search_countries": ["DK"],
+      "onsite_countries": ["DK"],
+      "onsite_cities": ["copenhagen"]
+    },
+    "posting_languages": {"accepted": ["en"], "review": ["da"]},
+    "technical": {
+      "minimum_core_coverage": 1.0,
+      "growth_skill_weight": 0.5,
+      "missing_secondary_policy": "review"
+    },
+    "employment_types": ["full_time"],
+    "employment_unknown_policy": "review",
+    "max_age_days": 14
+  },
+  "sources": {"mode": "include_only", "include": ["jobindex"]},
+  "output": {"mode": "profile"}
+}

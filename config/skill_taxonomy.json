@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "tool_families": {
+    "cloud_data_warehouses": ["bigquery", "snowflake", "redshift"],
+    "bi_tools": ["looker", "power_bi", "tableau", "microstrategy"],
+    "cloud_data_platforms": ["snowflake", "bigquery", "databricks", "redshift"]
+  },
+  "contextual_skills": [
+    "data_analysis",
+    "reporting",
+    "business_operations",
+    "operational_coordination",
+    "sales_operations",
+    "financial_analysis",
+    "marketing_analysis",
+    "financial_services",
+    "insurance",
+    "problem_solving",
+    "statistics",
+    "market_research",
+    "presentation",
+    "stakeholder_management"
+  ],
+  "skills": {
+    "sql": ["sql", "t-sql", "sql server"],
+    "python": ["python"],
+    "bash": ["bash", "shell scripting"],
+    "dbt": ["dbt"],
+    "snowflake": ["snowflake"],
+    "airflow": ["airflow"],
+    "airbyte": ["airbyte"],
+    "spark": ["spark", "pyspark"],
+    "databricks": ["databricks"],
+    "redshift": ["redshift", "amazon redshift"],
+    "azure": ["azure"],
+    "aws": ["aws", "amazon web services"],
+    "gcp": ["gcp", "google cloud"],
+    "bigquery": ["bigquery"],
+    "clickhouse": ["clickhouse"],
+    "kafka": ["kafka"],
+    "terraform": ["terraform"],
+    "kubernetes": ["kubernetes", "k8s"],
+    "javascript": ["javascript"],
+    "google_tag_manager": ["google tag manager"],
+    "conversion_tracking": [
+      "conversion setup",
+      "conversion tracking",
+      "pixels",
+      "pixel tracking"
+    ],
+    "google_ads": ["google ads"],
+    "meta_ads": ["meta ads", "facebook ads"],
+    "bing_ads": ["bing ads"],
+    "data_modeling": [
+      "data modeling",
+      "data modelling",
+      "dimensional modeling",
+      "dimensional modelling"
+    ],
+    "data_quality": ["data quality", "data validation"],
+    "edi": ["edi", "edifact", "ansi x12", "peppol", "as2", "oftp2"],
+    "microsoft_fabric": ["microsoft fabric", "fabric lakehouse"],
+    "power_bi": ["power bi", "powerbi"],
+    "looker": ["looker"],
+    "microstrategy": ["microstrategy"],
+    "azure_data_factory": ["azure data factory"],
+    "cicd": [
+      "ci/cd",
+      "ci-cd",
+      "continuous integration",
+      "continuous delivery"
+    ],
+    "etl_elt": ["etl", "elt", "etl/elt", "elt/etl"],
+    "semantic_layer": [
+      "semantic layer",
+      "semantic layers",
+      "semantic model",
+      "semantic models"
+    ],
+    "excel": ["excel", "microsoft excel", "ms excel"],
+    "tableau": ["tableau"],
+    "jira": ["jira"],
+    "confluence": ["confluence"],
+    "bpmn": ["bpmn"],
+    "uml": ["uml", "unified modeling language"],
+    "requirements_gathering": [
+      "requirements gathering",
+      "requirement gathering",
+      "requirements analysis",
+      "business requirements",
+      "gereksinim analizi",
+      "gereksinim toplama",
+      "ihtiyaç analizi",
+      "ihtiyac analizi"
+    ],
+    "process_mapping": [
+      "process mapping",
+      "business process mapping",
+      "process analysis",
+      "süreç analizi",
+      "surec analizi",
+      "süreç modelleme",
+      "surec modelleme"
+    ],
+    "user_stories": ["user story", "user stories", "kullanıcı hikayesi"],
+    "uat": ["uat", "user acceptance testing", "kullanıcı kabul testi"],
+    "agile_scrum": ["agile", "scrum", "çevik"],
+    "stakeholder_management": [
+      "stakeholder management",
+      "paydaş yönetimi",
+      "paydas yonetimi"
+    ],
+    "data_analysis": ["data analysis", "veri analizi"],
+    "reporting": ["reporting", "raporlama"],
+    "business_operations": [
+      "business operations",
+      "iş operasyonları",
+      "is operasyonlari"
+    ],
+    "operational_coordination": [
+      "operational coordination",
+      "operations coordination",
+      "operasyonel koordinasyon",
+      "operasyon koordinasyonu"
+    ],
+    "sales_operations": [
+      "sales operations",
+      "satış operasyonları",
+      "satis operasyonlari"
+    ],
+    "financial_analysis": [
+      "financial analysis",
+      "finansal analiz"
+    ],
+    "marketing_analysis": [
+      "marketing analysis",
+      "marketing analytics",
+      "pazarlama analizi",
+      "pazarlama analitiği",
+      "pazarlama analitigi"
+    ],
+    "financial_services": [
+      "financial services",
+      "finansal hizmetler"
+    ],
+    "insurance": ["insurance", "sigorta", "sigortacılık", "sigortacilik"],
+    "problem_solving": [
+      "problem solving",
+      "problem-solving",
+      "sorun çözme",
+      "sorun cozme",
+      "problem çözme",
+      "problem cozme"
+    ],
+    "statistics": ["statistics", "statistical analysis", "istatistik"],
+    "market_research": ["market research", "pazar araştırması"],
+    "presentation": ["presentation skills", "sunum becerileri"],
+    "crm": ["crm", "customer relationship management"],
+    "erp": ["erp", "enterprise resource planning"]
+  }
+}

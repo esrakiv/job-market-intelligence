@@ -1,0 +1,46 @@
+{
+  "searchTitle": "data engineer",
+  "searchIndustry": "synthetic demo",
+  "jobs": [
+    {
+      "id": "demo:engineering-complete",
+      "source": "demo",
+      "jobTitle": "Senior Data Engineer",
+      "companyName": "Example Lakehouse Company",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobType": ["full-time"],
+      "url": "https://example.invalid/jobs/engineering-complete",
+      "jobDescription": "We build reliable analytics datasets for our product teams. The role is full-time in Copenhagen and English is the working language.\nRequirements:\n- 5 years of data engineering experience\n- SQL\n- Python\n- dbt"
+    },
+    {
+      "id": "demo_partner:engineering-duplicate",
+      "source": "demo_partner",
+      "jobTitle": "Data Engineer, Senior",
+      "companyName": "Example Lakehouse Company Ltd",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobType": ["full-time"],
+      "url": "https://example.invalid/jobs/engineering-complete",
+      "jobDescription": "Duplicate listing from the same source."
+    },
+    {
+      "id": "demo:engineering-incomplete",
+      "source": "demo",
+      "jobTitle": "Senior Data Engineer",
+      "companyName": "Example Analytics Studio",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobType": ["full-time"],
+      "url": "https://example.invalid/jobs/engineering-incomplete",
+      "jobDescription": "This full-time role supports our analytics platform in Copenhagen. The listing does not specify the technologies used by the team."
+    },
+    {
+      "id": "demo:sales",
+      "source": "demo",
+      "jobTitle": "Retail Sales Associate",
+      "companyName": "Example Retail Company",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobType": ["full-time"],
+      "url": "https://example.invalid/jobs/sales",
+      "jobDescription": "This full-time role serves customers in our shop. It is focused on in-store sales and inventory support."
+    }
+  ]
+}

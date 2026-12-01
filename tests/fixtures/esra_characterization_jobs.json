@@ -1,0 +1,232 @@
+[
+  {
+    "case": "senior_data_engineer_denmark_full_match",
+    "job": {
+      "id": "fixture:1",
+      "source": "jobindex",
+      "jobTitle": "Senior Data Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobDescription": "<h3>What we are looking for</h3><ul><li>Strong SQL, dbt, Snowflake, Python, data modeling, data quality, and ETL experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "APPLY",
+      "decision_reasons": ["No blocking or unresolved fit signals found"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "junior_data_engineer_is_below_esra_target",
+    "job": {
+      "id": "fixture:2",
+      "source": "jobindex",
+      "jobTitle": "Junior Data Engineer",
+      "jobLevel": "Junior",
+      "jobGeo": "Aarhus, Denmark",
+      "jobDescription": "<h3>Requirements</h3><ul><li>SQL and dbt experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "SKIP",
+      "decision_reasons": ["Seniority is below the target level"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "LOW",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "data_architecture_is_review",
+    "job": {
+      "id": "fixture:3",
+      "source": "jobindex",
+      "jobTitle": "Senior Data Architect",
+      "jobLevel": "Senior",
+      "jobGeo": "Odense, Denmark",
+      "jobDescription": "<h3>Qualifications</h3><ul><li>SQL, dbt, Snowflake, and data modeling experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "REVIEW",
+      "decision_reasons": ["Matched role family: DATA_ARCHITECTURE"],
+      "role_family": "DATA_ARCHITECTURE",
+      "role_fit": "MEDIUM",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "berlin_requires_relocation_review",
+    "job": {
+      "id": "fixture:4",
+      "source": "arbeitnow",
+      "jobTitle": "Senior Analytics Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Berlin, Germany",
+      "jobDescription": "<h3>What you'll need</h3><ul><li>SQL, dbt, Snowflake, and data modeling experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "REVIEW",
+      "decision_reasons": ["Regional location requires review"],
+      "role_family": "ANALYTICS_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "REVIEW",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "required_danish_is_blocking",
+    "job": {
+      "id": "fixture:5",
+      "source": "jobindex",
+      "jobTitle": "Senior Data Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobDescription": "<h3>Requirements</h3><ul><li>Strong SQL and dbt experience.</li><li>Fluent Danish is required.</li></ul>"
+    },
+    "expected": {
+      "decision": "SKIP",
+      "decision_reasons": ["Required local language: danish"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "FAIL",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "growth_only_core_skills_are_blocking",
+    "job": {
+      "id": "fixture:6",
+      "source": "jobindex",
+      "jobTitle": "Senior Data Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobDescription": "<h3>Requirements</h3><ul><li>Production Kafka and Kubernetes experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "SKIP",
+      "decision_reasons": ["Major gaps in core required skills: kafka, kubernetes"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "LOW",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "short_description_requires_review",
+    "job": {
+      "id": "fixture:7",
+      "source": "jobindex",
+      "jobTitle": "Senior Data Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobDescription": "Build reliable data products with our team."
+    },
+    "expected": {
+      "decision": "REVIEW",
+      "decision_reasons": ["The stored job description is too short to evaluate technical requirements reliably"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "UNKNOWN",
+      "technical_evidence_status": "INSUFFICIENT_DESCRIPTION"
+    }
+  },
+  {
+    "case": "remote_europe_is_accepted",
+    "job": {
+      "id": "fixture:8",
+      "source": "jobicy",
+      "jobTitle": "Senior Analytics Engineer",
+      "jobLevel": "Senior",
+      "jobGeo": "Remote Europe",
+      "jobDescription": "<h3>Skills and qualifications</h3><ul><li>SQL, dbt, Snowflake, and data modeling experience.</li></ul>"
+    },
+    "expected": {
+      "decision": "APPLY",
+      "decision_reasons": ["No blocking or unresolved fit signals found"],
+      "role_family": "ANALYTICS_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "three_year_requirement_requires_seniority_review",
+    "job": {
+      "id": "fixture:9",
+      "source": "jobindex",
+      "jobTitle": "Data Engineer",
+      "jobLevel": "",
+      "jobGeo": "Aalborg, Denmark",
+      "jobDescription": "<h3>Your qualifications</h3><ul><li>3 years of relevant experience with SQL, dbt, and Snowflake.</li></ul>"
+    },
+    "expected": {
+      "decision": "REVIEW",
+      "decision_reasons": ["Seniority fit requires review: MEDIUM"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "MEDIUM",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  },
+  {
+    "case": "five_plus_year_requirement_matches_esra_target",
+    "job": {
+      "id": "fixture:10",
+      "source": "jobindex",
+      "jobTitle": "Data Engineer",
+      "jobLevel": "",
+      "jobGeo": "Copenhagen, Denmark",
+      "jobDescription": "<h3>Your profile</h3><ul><li>5+ years of professional experience with SQL, dbt, and Snowflake.</li></ul>"
+    },
+    "expected": {
+      "decision": "APPLY",
+      "decision_reasons": ["No blocking or unresolved fit signals found"],
+      "role_family": "DATA_ENGINEERING",
+      "role_fit": "HIGH",
+      "seniority_fit": "HIGH",
+      "location_fit": "APPLY",
+      "language_fit": "UNKNOWN",
+      "authorization_fit": "UNKNOWN",
+      "technical_fit": "HIGH",
+      "technical_evidence_status": "PARSED"
+    }
+  }
+]

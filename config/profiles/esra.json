@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "profile_id": "esra",
+  "evidence": {
+    "skills": [
+      {"name": "sql", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "dbt", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "snowflake", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "airflow", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "python", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "data_modeling", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "data_quality", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "azure_data_factory", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "cicd", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "etl_elt", "status": "verified", "provenance": ["legacy_config"]},
+      {"name": "databricks", "status": "growth", "provenance": ["legacy_config"]},
+      {"name": "spark", "status": "growth", "provenance": ["legacy_config"]},
+      {"name": "terraform", "status": "growth", "provenance": ["legacy_config"]},
+      {"name": "kubernetes", "status": "growth", "provenance": ["legacy_config"]}
+    ],
+    "languages": [
+      {"code": "en", "level": "professional", "provenance": ["legacy_config"]}
+    ],
+    "work_authorizations": [],
+    "experience_years": null
+  },
+  "preferences": {
+    "role_families": [
+      {"id": "ANALYTICS_ENGINEERING", "priority": "high"},
+      {"id": "DATA_ENGINEERING", "priority": "high"},
+      {"id": "DATA_ARCHITECTURE", "priority": "medium"},
+      {"id": "DATA_PLATFORM", "priority": "medium"},
+      {"id": "BI_DATA_ENGINEERING", "priority": "medium"},
+      {"id": "ANALYTICS", "priority": "low"},
+      {"id": "DATA_SCIENCE_ML", "priority": "low"}
+    ],
+    "include_titles": [],
+    "exclude_titles": [],
+    "seniority": {
+      "accepted": ["mid", "senior"],
+      "review": ["lead", "principal"],
+      "rejected": ["intern", "entry", "junior"],
+      "experience": {
+        "accepted": ["senior"],
+        "review": ["mid", "lead", "principal"],
+        "rejected": ["intern", "entry", "junior"]
+      },
+      "unknown_policy": "allow"
+    },
+    "location": {
+      "search_countries": ["DK", "DE", "NL", "BE"],
+      "onsite_countries": ["DK"],
+      "onsite_cities": [],
+      "relocation_countries": ["DE", "NL", "BE"],
+      "remote_from": ["DK"],
+      "accepted_remote_scopes": ["worldwide", "europe", "eu", "eea"],
+      "review_remote_scopes": ["emea"],
+      "excluded_terms": []
+    },
+    "posting_languages": {
+      "accepted": ["en"],
+      "review": ["da"],
+      "rejected": ["de", "nl", "fr", "other"]
+    },
+    "technical": {
+      "minimum_core_coverage": 0.6,
+      "growth_skill_weight": 0.5,
+      "missing_secondary_policy": "review"
+    },
+    "employment_types": ["full_time"],
+    "employment_unknown_policy": "allow",
+    "max_age_days": 30
+  },
+  "sources": {
+    "mode": "include_only",
+    "include": ["jobicy", "arbeitnow", "jobindex"],
+    "exclude": []
+  },
+  "output": {
+    "mode": "base"
+  }
+}

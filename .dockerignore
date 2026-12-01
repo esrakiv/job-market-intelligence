@@ -6,3 +6,6 @@ data
 .DS_Store
 manimations
 media
+.env
+.env.*
+config/profiles/*.local.json
